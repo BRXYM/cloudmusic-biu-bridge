@@ -15,11 +15,11 @@ function Copy-Directory {
 Push-Location $PSScriptRoot
 try {
     $biu = Join-Path $PSScriptRoot '.runtime\biu'
-    if (-not (Test-Path "$biu\dist\web\index.html")) {
+    if (-not (Test-Path "$biu\dist\web\index.html") -or -not (Test-Path .runtime\fpcalc)) {
         & "$PSScriptRoot\setup.ps1"
     }
     $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
-    Invoke-Checked $python @('-m', 'pip', 'install', 'pyinstaller==6.22.3')
+    Invoke-Checked $python @('-m', 'pip', 'install', '-r', 'requirements.txt', 'pyinstaller==6.22.3')
 
     $runtimeWork = Join-Path $PSScriptRoot '.runtime\windows-prod'
     New-Item -ItemType Directory -Path $runtimeWork -Force | Out-Null
@@ -49,9 +49,12 @@ try {
         Invoke-Checked $sevenZip @('x', '-y', "-o$nsis", $archive)
     }
 
-    $dist = Join-Path $PSScriptRoot 'dist'
+    $distRoot = Join-Path $PSScriptRoot 'dist'
+    $versionLine = Select-String -LiteralPath "$PSScriptRoot\windows\version.txt" -Pattern "StringStruct\('ProductVersion', '([\d.]+)'\)"
+    if (-not $versionLine) { throw 'Could not read the Windows package version.' }
+    $dist = Join-Path $distRoot $versionLine.Matches[0].Groups[1].Value
     $bundle = Join-Path $dist 'CloudMusicBiu'
-    foreach ($target in @($dist, $bundle)) {
+    foreach ($target in @($distRoot, $dist, $bundle)) {
         $existing = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
         if ($existing -and ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "The build output is a redirect: $target"
@@ -63,6 +66,7 @@ try {
     & "$PSScriptRoot\windows\make-icon.ps1" -OutputPath $icon
     Invoke-Checked $python @('-m', 'PyInstaller', '--noconfirm', '--onedir', '--windowed', '--noupx',
         '--name', 'CloudMusicBiu', '--distpath', $dist, '--workpath', "$work\pyinstaller", '--specpath', $work,
+        '--collect-submodules', 'winrt',
         '--icon', $icon, '--version-file', "$PSScriptRoot\windows\version.txt", 'main.py')
 
     $runtime = Join-Path $bundle 'runtime'
@@ -71,6 +75,11 @@ try {
     New-Item -ItemType Directory -Path "$electron\resources\electron\ffmpeg", $app -Force | Out-Null
     Copy-Item -LiteralPath $icon -Destination $runtime
     Copy-Item -LiteralPath README.md -Destination $bundle
+    $fpcalc = Get-ChildItem .runtime\fpcalc -Filter fpcalc.exe -Recurse | Select-Object -First 1
+    if (-not $fpcalc) { throw 'Chromaprint was not found. Run setup.ps1.' }
+    New-Item -ItemType Directory -Path "$runtime\fpcalc" -Force | Out-Null
+    Copy-Item -LiteralPath $fpcalc.FullName -Destination "$runtime\fpcalc\fpcalc.exe"
+    if (Test-Path .runtime\capture.exe) { Copy-Item -LiteralPath .runtime\capture.exe -Destination $runtime }
 
     Copy-Directory "$biu\node_modules\electron\dist" $electron
     Copy-Directory "$biu\.electron" "$app\.electron"

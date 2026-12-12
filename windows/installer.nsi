@@ -2,7 +2,7 @@ Unicode true
 !include MUI2.nsh
 
 !define PRODUCT "自选歌单"
-!define VERSION "2.0.0"
+!define VERSION "2.1.0"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CloudMusicBiu"
 
 Name "${PRODUCT}"
@@ -11,7 +11,7 @@ InstallDir "$LOCALAPPDATA\Programs\CloudMusicBiu"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
-VIProductVersion "2.0.0.0"
+VIProductVersion "2.1.0.0"
 VIAddVersionKey /LANG=2052 "ProductName" "${PRODUCT}"
 VIAddVersionKey /LANG=2052 "FileDescription" "${PRODUCT} 安装程序"
 VIAddVersionKey /LANG=2052 "FileVersion" "${VERSION}"

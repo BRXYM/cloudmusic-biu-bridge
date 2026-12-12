@@ -125,7 +125,7 @@ export function connectCloudMusicBridge() {
         };
         if (resolved.size >= 40) resolved.clear();
         resolved.set(id, item);
-        return { id, ...track };
+        return { id, ...track, audioUrl: item.audioUrl };
       }
       case "play": {
         const item = resolved.get(String(args.id));
