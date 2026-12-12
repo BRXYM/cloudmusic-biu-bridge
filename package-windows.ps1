@@ -15,7 +15,7 @@ function Copy-Directory {
 Push-Location $PSScriptRoot
 try {
     $biu = Join-Path $PSScriptRoot '.runtime\biu'
-    if (-not (Test-Path "$biu\dist\web\index.html") -or -not (Test-Path .runtime\capture.exe)) {
+    if (-not (Test-Path "$biu\dist\web\index.html")) {
         & "$PSScriptRoot\setup.ps1"
     }
     $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
@@ -63,16 +63,13 @@ try {
     & "$PSScriptRoot\windows\make-icon.ps1" -OutputPath $icon
     Invoke-Checked $python @('-m', 'PyInstaller', '--noconfirm', '--onedir', '--windowed', '--noupx',
         '--name', 'CloudMusicBiu', '--distpath', $dist, '--workpath', "$work\pyinstaller", '--specpath', $work,
-        '--collect-submodules', 'winrt', '--icon', $icon, '--version-file', "$PSScriptRoot\windows\version.txt", 'main.py')
+        '--icon', $icon, '--version-file', "$PSScriptRoot\windows\version.txt", 'main.py')
 
     $runtime = Join-Path $bundle 'runtime'
     $electron = Join-Path $runtime 'biu'
     $app = Join-Path $electron 'resources\app'
-    New-Item -ItemType Directory -Path "$runtime\fpcalc", "$electron\resources\electron\ffmpeg", $app -Force | Out-Null
-    $fpcalc = Get-ChildItem .runtime\fpcalc -Filter fpcalc.exe -Recurse | Select-Object -First 1
-    if (-not $fpcalc) { throw 'Chromaprint was not found. Run setup.ps1.' }
-    Copy-Item -LiteralPath $fpcalc.FullName -Destination "$runtime\fpcalc\fpcalc.exe"
-    Copy-Item -LiteralPath '.runtime\capture.exe', $icon -Destination $runtime
+    New-Item -ItemType Directory -Path "$electron\resources\electron\ffmpeg", $app -Force | Out-Null
+    Copy-Item -LiteralPath $icon -Destination $runtime
     Copy-Item -LiteralPath README.md -Destination $bundle
 
     Copy-Directory "$biu\node_modules\electron\dist" $electron
@@ -83,9 +80,9 @@ try {
         "$runtimeWork\node_modules", "$app\node_modules")
     Copy-Item -LiteralPath "$biu\electron\ffmpeg\ffmpeg.exe" -Destination "$electron\resources\electron\ffmpeg"
     Copy-Item -LiteralPath "$biu\LICENSE" -Destination "$app\LICENSE"
-    '{"name":"biu-cloudmusic-companion","version":"1.16.0","private":true,"type":"module","main":".electron/main.mjs"}' |
+    '{"name":"biu-playlist-player","version":"1.16.0","private":true,"type":"module","main":".electron/main.mjs"}' |
         Set-Content -LiteralPath "$app\package.json" -Encoding Ascii
-    $installer = Join-Path $dist 'CloudMusicBiu-Setup-x64.exe'
+    $installer = Join-Path $dist 'BiuPlaylist-Setup-x64.exe'
     Invoke-Checked $compiler @('/V2', '/INPUTCHARSET', 'UTF8', "/DAPP_FILES=$bundle", "/DPACKAGE_OUT=$installer",
         "$PSScriptRoot\windows\installer.nsi")
     Get-Item -LiteralPath $installer, "$bundle\CloudMusicBiu.exe" | Select-Object FullName, Length

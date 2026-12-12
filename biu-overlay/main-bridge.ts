@@ -3,7 +3,7 @@ import { readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export function installCloudMusicBridge(window: BrowserWindow, directory: string) {
-  const commands = new Set(["ping", "search", "resolve", "play", "status", "stop", "toggle"]);
+  const commands = new Set(["ping", "search", "inspect", "resolve", "play", "status", "stop", "toggle", "seek", "volume"]);
   let busy = false;
   let reply: ((value: unknown) => void) | undefined;
   let activeId: string | undefined;
@@ -31,10 +31,7 @@ export function installCloudMusicBridge(window: BrowserWindow, directory: string
           }
           const { command, deadline, args } = request;
           if (Date.now() > deadline) continue;
-          if (command === "show") {
-            window.show();
-            result = { ok: true, data: null };
-          } else if (commands.has(command)) {
+          if (commands.has(command)) {
             activeId = id;
             result = await new Promise(resolve => {
               const timeout = setTimeout(() => {
